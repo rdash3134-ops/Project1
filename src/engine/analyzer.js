@@ -10,9 +10,10 @@
   function canUseWorker() {
     if (workerFailed) return false;
     if (typeof Worker === 'undefined') return false;
-    if (typeof location !== 'undefined' && location.protocol === 'file:') {
-      // file:// restricts classic relative Web Workers in most browsers (NFR-M3);
-      // gracefully use chunked async execution on file:// per NFR-P2.
+    if (typeof location !== 'undefined' &&
+        location.protocol !== 'http:' && location.protocol !== 'https:') {
+      // file:// and about:srcdoc iframes cannot resolve relative worker scripts (NFR-M3);
+      // gracefully use chunked async execution per NFR-P2.
       return false;
     }
     return true;
