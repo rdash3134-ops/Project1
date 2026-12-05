@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Phishing Email &amp; Header Analyser — Automated Test Suite</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none';">
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 24px auto; padding: 0 16px; color: #111827; }
+    .pass { color: #065f46; background: #ecfdf5; padding: 6px 10px; border-radius: 6px; margin: 4px 0; }
+    .fail { color: #991b1b; background: #fef2f2; padding: 6px 10px; border-radius: 6px; margin: 4px 0; font-weight: 600; }
+    .summary { font-size: 1.15rem; font-weight: 700; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; margin: 16px 0; }
+    pre { background: #f3f4f6; padding: 10px; border-radius: 6px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Automated Verification Test Runner</h1>
+  <div id="summary" class="summary">Running tests...</div>
+  <pre id="eval-metrics"></pre>
+  <div id="results"></div>
+
+  <script defer src="../src/config/scoring-config.js"></script>
+  <script defer src="../src/parser/encoding.js"></script>
+  <script defer src="../src/parser/header-parser.js"></script>
+  <script defer src="../src/parser/mime-parser.js"></script>
+  <script defer src="../src/parser/email-parser.js"></script>
+  <script defer src="../src/rules/rule-registry.js"></script>
+  <script defer src="../src/rules/header-rules.js"></script>
+  <script defer src="../src/rules/auth-rules.js"></script>
+  <script defer src="../src/rules/identity-rules.js"></script>
+  <script defer src="../src/rules/url-rules.js"></script>
+  <script defer src="../src/rules/attachment-rules.js"></script>
+  <script defer src="../src/rules/body-rules.js"></script>
+  <script defer src="../src/scoring/scorer.js"></script>
+  <script defer src="../src/engine/analyzer.js"></script>
+  <script defer src="../src/export/exporter.js"></script>
+  <script defer src="../src/samples/sample-emails.js"></script>
+
+  <script defer src="unit-tests.js"></script>
+  <script defer src="corpus-100.js"></script>
+  <script defer src="eval-200.js"></script>
+  <script defer src="security-tests.js"></script>
+  <script defer src="runner.js"></script>
+</body>
+</html>

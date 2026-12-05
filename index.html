@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none';">
+  <title>Phishing Email &amp; Header Analyser — Local Client-Side Triage</title>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="site-title">Phishing Email &amp; Header Analyser</h1>
+          <p class="site-subtitle">Client-side email forensics, header authentication, and phishing triage</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="privacy-pill" role="status">
+          <span class="pill-dot" aria-hidden="true"></span>
+          100% Local Processing &bull; Zero Network Requests
+        </span>
+        <button type="button" id="theme-toggle-btn" class="btn btn-ghost btn-sm" aria-label="Cycle color theme (System, Light, Dark)">
+          Theme: System
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-layout">
+    <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Step 1-2: Input Panel -->
+    <section class="card input-section" aria-labelledby="input-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="input-heading">1. Provide Raw Email or Headers</h2>
+          <p class="muted">Paste raw email source / headers, or upload an <code>.eml</code> / <code>.txt</code> file (max 10 MB). All data stays strictly in browser memory.</p>
+        </div>
+        <div class="sample-controls">
+          <label for="sample-select" class="sr-only">Load a sample email</label>
+          <select id="sample-select" class="select-input">
+            <option value="">Load sample email...</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="drop-zone" class="drop-zone" tabindex="0" role="region" aria-label="File drop zone for .eml or .txt files">
+        <div class="drop-zone-bar">
+          <label for="file-input" class="btn btn-secondary btn-sm">
+            Upload .eml / .txt
+          </label>
+          <input id="file-input" type="file" accept=".eml,.txt,.msg,message/rfc822,text/plain" class="sr-only">
+          <span class="muted drop-hint">or drag and drop a file here</span>
+          <span id="file-meta-badge" class="badge badge-info hidden"></span>
+        </div>
+
+        <label for="raw-email-input" class="sr-only">Raw email source or headers</label>
+        <textarea
+          id="raw-email-input"
+          class="raw-textarea"
+          rows="9"
+          spellcheck="false"
+          placeholder="Paste full raw email source (.eml) or email headers here..."
+        ></textarea>
+      </div>
+
+      <div id="input-alert" class="alert hidden" role="alert"></div>
+
+      <div class="input-toolbar">
+        <div class="toolbar-primary">
+          <button type="button" id="analyse-btn" class="btn btn-primary">
+            Analyse Email
+          </button>
+          <button type="button" id="clear-btn" class="btn btn-ghost">
+            Clear Memory
+          </button>
+        </div>
+
+        <div class="toolbar-options">
+          <label class="inline-option" for="delay-threshold-input">
+            <span>Hop delay alert (sec):</span>
+            <input id="delay-threshold-input" type="number" min="10" max="86400" step="10" value="300" class="num-input">
+          </label>
+        </div>
+      </div>
+
+      <details class="guidance-accordion">
+        <summary>How to export raw email headers (.eml) in Gmail, Outlook, Apple Mail &amp; Yahoo</summary>
+        <div class="guidance-grid">
+          <div class="guidance-item">
+            <h3>Gmail (Web)</h3>
+            <p>Open the message &rarr; click the three-dot menu (<strong>More</strong>) &rarr; select <strong>Show original</strong> &rarr; click <strong>Download Original</strong> (<code>.eml</code>) or <strong>Copy to clipboard</strong>.</p>
+          </div>
+          <div class="guidance-item">
+            <h3>Microsoft Outlook</h3>
+            <p>Open the message &rarr; <strong>File &rarr; Save As</strong> and choose <code>.eml</code> (New Outlook: <strong>More actions (&hellip;) &rarr; Download</strong> or <strong>View &rarr; View message source</strong>). Avoid forwarding inline, which strips headers.</p>
+          </div>
+          <div class="guidance-item">
+            <h3>Apple Mail</h3>
+            <p>Select the message &rarr; <strong>File &rarr; Save As&hellip;</strong> &rarr; Format: <strong>Raw Message Source</strong> (<code>.eml</code>), or press <strong>Option+Command+U</strong> to view raw source.</p>
+          </div>
+          <div class="guidance-item">
+            <h3>Yahoo Mail</h3>
+            <p>Open the email &rarr; click the three-dot icon (<strong>More</strong>) &rarr; select <strong>View raw message</strong> &rarr; select all and paste here.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Step 3: Results Summary + Tabbed Details -->
+    <section id="results-section" class="results-section hidden" aria-labelledby="results-heading">
+      <h2 id="results-heading" class="sr-only">Analysis Results</h2>
+
+      <!-- Verdict Banner & Gauge -->
+      <div class="card summary-grid">
+        <div class="gauge-panel">
+          <div class="gauge-wrap">
+            <svg class="verdict-gauge" viewBox="0 0 120 120" width="132" height="132" role="img" aria-labelledby="gauge-aria-label">
+              <title id="gauge-aria-label">Risk score gauge</title>
+              <circle class="gauge-track" cx="60" cy="60" r="50" fill="none" stroke-width="11"></circle>
+              <circle id="gauge-arc" class="gauge-arc" cx="60" cy="60" r="50" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="0 315" transform="rotate(-90 60 60)"></circle>
+            </svg>
+            <div class="gauge-center" id="score-meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 out of 100, Low">
+              <span id="score-value" class="score-number">0</span>
+              <span class="score-max">/ 100</span>
+            </div>
+          </div>
+          <div class="verdict-meta">
+            <div id="verdict-badge" class="verdict-badge">Low Risk</div>
+            <p id="verdict-guidance" class="verdict-guidance"></p>
+            <div class="mode-badges">
+              <span id="input-mode-badge" class="badge badge-info"></span>
+              <span id="analysis-time-badge" class="badge badge-neutral"></span>
+            </div>
+            <p class="advisory-note">
+              <strong>Advisory only:</strong> This score is based on local heuristics and reported server headers. It is not a guarantee of safety or malice.
+            </p>
+          </div>
+        </div>
+
+        <div class="top-findings-panel">
+          <div class="subhead-row">
+            <h3>Key Findings &amp; Score Drivers</h3>
+            <span id="findings-count-badge" class="badge badge-neutral">0 findings</span>
+          </div>
+          <div id="top-findings-list" class="findings-list"></div>
+        </div>
+      </div>
+
+      <!-- Warnings (if truncated / malformed / headers-only) -->
+      <div id="warnings-banner" class="alert alert-warning hidden" role="status"></div>
+
+      <!-- Tabbed Detail Views (UI-1) -->
+      <div class="card tabs-card">
+        <div class="tablist" role="tablist" aria-label="Detailed analysis views">
+          <button type="button" class="tab-btn active" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" tabindex="0">Overview</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-headers" aria-selected="false" aria-controls="panel-headers" tabindex="-1">Headers</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-delivery" aria-selected="false" aria-controls="panel-delivery" tabindex="-1">Delivery Path</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-auth" aria-selected="false" aria-controls="panel-auth" tabindex="-1">Authentication</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-urls" aria-selected="false" aria-controls="panel-urls" tabindex="-1">URLs</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-attachments" aria-selected="false" aria-controls="panel-attachments" tabindex="-1">Attachments</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-body" aria-selected="false" aria-controls="panel-body" tabindex="-1">Body</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-report" aria-selected="false" aria-controls="panel-report" tabindex="-1">Report</button>
+        </div>
+
+        <div class="tab-panels">
+          <section id="panel-overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-overview"></section>
+          <section id="panel-headers" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-headers"></section>
+          <section id="panel-delivery" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-delivery"></section>
+          <section id="panel-auth" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-auth"></section>
+          <section id="panel-urls" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-urls"></section>
+          <section id="panel-attachments" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-attachments"></section>
+          <section id="panel-body" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-body"></section>
+          <section id="panel-report" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-report"></section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Phishing Email &amp; Header Analyser &bull; Static client-side security triage tool &bull; Never renders live HTML or opens links/attachments.</p>
+  </footer>
+
+  <!-- Modular scripts loaded in order; classic deferred scripts work on both file:// and static hosts (NFR-M3) -->
+  <script defer src="src/config/scoring-config.js"></script>
+  <script defer src="src/parser/encoding.js"></script>
+  <script defer src="src/parser/header-parser.js"></script>
+  <script defer src="src/parser/mime-parser.js"></script>
+  <script defer src="src/parser/email-parser.js"></script>
+  <script defer src="src/rules/rule-registry.js"></script>
+  <script defer src="src/rules/header-rules.js"></script>
+  <script defer src="src/rules/auth-rules.js"></script>
+  <script defer src="src/rules/identity-rules.js"></script>
+  <script defer src="src/rules/url-rules.js"></script>
+  <script defer src="src/rules/attachment-rules.js"></script>
+  <script defer src="src/rules/body-rules.js"></script>
+  <script defer src="src/scoring/scorer.js"></script>
+  <script defer src="src/engine/analyzer.js"></script>
+  <script defer src="src/export/exporter.js"></script>
+  <script defer src="src/samples/sample-emails.js"></script>
+  <script defer src="src/ui/dom-helpers.js"></script>
+  <script defer src="src/ui/app.js"></script>
+</body>
+</html>
