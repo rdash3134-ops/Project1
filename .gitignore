@@ -3,3 +3,6 @@ Thumbs.db
 *.log
 *.tmp
 edge_prof/
+__pycache__/
+*.py[cod]
+
